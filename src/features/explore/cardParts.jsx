@@ -1,8 +1,8 @@
 import { motion } from "motion/react";
-import { WarningCircle, Buildings, Crosshair, SunDim } from "@phosphor-icons/react";
+import { WarningCircle, Buildings, Crosshair, SunDim, TrendDown } from "@phosphor-icons/react";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { formatWat } from "@/features/feeders/useFeederLive";
-import { discoSupply } from "./siteScan";
+import { discoSupply, atccStack } from "./siteScan";
 import { MODEL_DATA_NOTE } from "@/data/provenance";
 
 // Building blocks for the Explore cards (ScanCard, RouteCard): provenance
@@ -15,6 +15,7 @@ export const SOURCE_BADGE = {
   model:    { label: "Model",    cls: "bg-indigo-500/15 text-indigo-400",   tip: MODEL_DATA_NOTE },
   onction:  { label: "Onction",  cls: "bg-primary/15 text-primary",         tip: "Onction's own engagement data." },
   estimate: { label: "Estimate", cls: "bg-muted text-muted-foreground",     tip: "A rule-of-thumb figure, not a measurement." },
+  scenario: { label: "Scenario", cls: "bg-amber-500/15 text-amber-500",     tip: "Published or assumed AT&C&C levels from Onction's scenario table, not measured for this site." },
 };
 
 // The DisCo supply badge depends on what useFeederLive currently has.
@@ -55,6 +56,7 @@ export const GLOSSARY = {
   "first mile": "From the starting point to where it joins the grid. There's no line here in the data.",
   "grid section": "The part of the route along transmission lines in Onction's simplified network model, substation to substation.",
   "modelled path": "The shortest path over built lines in the network model. It shows that a path exists in the model, not that capacity or a contract is in place.",
+  "at&c&c": "Aggregate Technical, Commercial & Collection loss: energy that reaches the DisCo network but is lost on 33/11 kV lines, unmetered, unbilled or never paid for.",
   "grid loss": "A screening estimate: 2% for transformation plus 1% per 100 km of grid line at base loading. Not a NERC loss factor.",
 };
 
@@ -204,6 +206,57 @@ export function SupplyBlock({ supply, feeder, title = "DisCo supply today", dela
             <p className="text-[9.5px] text-muted-foreground/80">No metered feeders for {supply.discoIds.filter(id => !discos.find(d => d.id === id)).join(", ")}.</p>
           )}
         </div>
+      )}
+    </Section>
+  );
+}
+
+// AT&C&C loss for a site: each scenario on its own, and stacked on the best
+// grid source's transmission loss when there is one.
+export function AtccBlock({ scenarios, supply, best, delay = 0.1 }) {
+  const discoIds = supply?.status === "ready" ? supply.discoIds : [];
+  const { rows, matched } = atccStack({ scenarios, discoIds, gridLossPct: best?.loss_pct ?? null, tariff: best?.tariff_ngn_kwh ?? null });
+  return (
+    <Section icon={TrendDown} title="AT&C&C loss" source={rows.length ? "scenario" : null} delay={delay} how={{
+      what: "How much of the energy reaching this site's DisCo network is lost before it's paid for — technical, commercial and collection losses together — on top of the grid loss.",
+      source: "Onction's AT&C&C scenario table (Eko Power's reported figures, the IBEDC cash-waterfall assumption, and a dedicated-feeder case).",
+      how: best
+        ? `Paid for = (1 − ${best.loss_pct}% grid loss) × (1 − AT&C&C). Total loss = 1 − paid for. Cost per paid kWh = ${best.genco}'s tariff ÷ paid-for share.`
+        : "Each scenario's AT&C&C percentage. Once a grid source is found, it's stacked on that route's grid loss.",
+      limits: "Scenarios, not this site's own loss. Only Eko and IBEDC have a figure of their own here; for other DisCos compare the range. A dedicated, directly metered feeder sits near the low end.",
+      next: "Ask the DisCo for the feeder's AT&C&C (or its billing and collection efficiency) before pricing.",
+    }}>
+      {!scenarios?.length && <Problem>AT&amp;C&amp;C scenarios couldn't be loaded from the grid API.</Problem>}
+      {rows.length > 0 && (
+        <>
+          <table className="w-full text-[10.5px]" data-testid="scan-atcc">
+            <thead>
+              <tr className="text-left text-[9px] uppercase tracking-wider text-muted-foreground">
+                <th className="pb-1 font-semibold">Scenario</th>
+                <th className="whitespace-nowrap pb-1 pl-2 text-right font-semibold"><Term term="at&c&c">AT&amp;C&amp;C</Term></th>
+                {best && <th className="whitespace-nowrap pb-1 pl-2 text-right font-semibold">Total</th>}
+                {best?.tariff_ngn_kwh != null && <th className="whitespace-nowrap pb-1 pl-2 text-right font-semibold">₦/paid kWh</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(r => (
+                <tr key={r.code} className={r.forDisco ? "text-foreground" : "text-muted-foreground"} title={r.basis || undefined}>
+                  <td className="py-0.5 pr-2">
+                    <span className={r.forDisco ? "font-semibold" : ""}>{r.label}</span>
+                    {r.forDisco && <span className="ml-1 rounded bg-primary/15 px-1 text-[8.5px] font-semibold text-primary">this DisCo</span>}
+                  </td>
+                  <td className="py-0.5 pl-2 text-right font-mono">{r.atcc_pct}%</td>
+                  {best && <td className="py-0.5 pl-2 text-right font-mono">{r.totalLossPct}%</td>}
+                  {best?.tariff_ngn_kwh != null && <td className="py-0.5 pl-2 text-right font-mono">{r.ngnPerPaidKwh.toFixed(1)}</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-1.5 text-[9.5px] leading-snug text-muted-foreground/80">
+            {best ? <>Total = {best.genco}'s {best.loss_pct}% <Term>grid loss</Term> plus AT&amp;C&amp;C on what's delivered. </> : "Grid loss not available yet, so only the AT&C&C figures are shown. "}
+            {supply?.status === "ready" && !matched.length && `No AT&C&C figure on record for ${discoIds.join(" / ")}; the scenarios show the likely range.`}
+          </p>
+        </>
       )}
     </Section>
   );

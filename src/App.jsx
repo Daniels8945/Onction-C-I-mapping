@@ -274,6 +274,7 @@ export default function App() {
                 key={`${scanner.scan.lat},${scanner.scan.lng}`}
                 scan={scanner.scan}
                 feeder={feeder}
+                atccScenarios={gridAtccScenarios}
                 onClose={scanner.clear}
                 onRescan={() => { scanner.clear(); scanner.arm(); }}
                 onRoute={routeFromScan}

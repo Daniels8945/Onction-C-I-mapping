@@ -8,7 +8,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip
 import { RANK_COLORS } from "./useSiteScan";
 import { scanSummaryText } from "./siteScan";
 import {
-  Section, Skeleton, Problem, AVAIL_CLS, FAR_FROM_GRID_KM, SupplyBlock, DemandBlock, SolarBlock, Term,
+  Section, Skeleton, Problem, AVAIL_CLS, FAR_FROM_GRID_KM, SupplyBlock, AtccBlock, DemandBlock, SolarBlock, Term,
 } from "./cardParts";
 import { MODEL_DATA_NOTE } from "@/data/provenance";
 
@@ -43,7 +43,7 @@ function SupplyChoices({ src, onChoose }) {
   );
 }
 
-export default function ScanCard({ scan, feeder, onClose, onRescan, onRoute, onPin, onPlanRoute, onChooseSupply }) {
+export default function ScanCard({ scan, feeder, atccScenarios = [], onClose, onRescan, onRoute, onPin, onPlanRoute, onChooseSupply }) {
   const [copied, setCopied] = useState(false);
   const { location: loc, sources: src, supply, demand, solar } = scan;
   const best = src?.status === "ready" ? src.top[0] : null;
@@ -51,7 +51,7 @@ export default function ScanCard({ scan, feeder, onClose, onRescan, onRoute, onP
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(scanSummaryText(scan, feeder));
+      await navigator.clipboard.writeText(scanSummaryText(scan, feeder, atccScenarios));
       setCopied(true); setTimeout(() => setCopied(false), 1600);
     } catch { /* clipboard blocked — nothing useful to do */ }
   };
@@ -187,6 +187,7 @@ export default function ScanCard({ scan, feeder, onClose, onRescan, onRoute, onP
         </Section>
 
         <SupplyBlock supply={supply} feeder={feeder} />
+        <AtccBlock scenarios={atccScenarios} supply={supply} best={best} />
         <DemandBlock demand={demand} />
         <SolarBlock solar={solar} />
       </div>

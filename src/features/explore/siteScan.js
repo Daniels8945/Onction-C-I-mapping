@@ -73,6 +73,34 @@ export function indicativeNgnKwh(tariff, lossPct) {
   return tariff / (1 - lossPct / 100);
 }
 
+// AT&C&C (aggregate technical, commercial & collection) loss — what's lost
+// between energy delivered to the DisCo network and energy actually paid
+// for. Only some DisCos have a figure of their own in the scenario table;
+// for the rest every scenario is shown and none is picked.
+const DISCO_ATCC_SCENARIO = { EKEDC: "eko_2026", IBEDC: "ibedc" };
+
+// Grid loss and AT&C&C stacked, per scenario: share of each generated kWh
+// that's paid for, total loss, and the GenCo tariff spread over paid-for kWh.
+// gridLossPct / tariff may be null (no grid source yet): rows still carry
+// the AT&C&C figure itself.
+export function atccStack({ scenarios, discoIds = [], gridLossPct = null, tariff = null }) {
+  const matched = new Set(discoIds.map(id => DISCO_ATCC_SCENARIO[id]).filter(Boolean));
+  const grid = gridLossPct != null ? gridLossPct / 100 : null;
+  const rows = (scenarios || [])
+    .filter(a => a.atcc_pct > 0)  // "gross" (0%) is the no-loss baseline, not a scenario
+    .map(a => {
+      const recovered = grid != null ? (1 - grid) * (1 - a.atcc_pct / 100) : null;
+      return {
+        ...a,
+        forDisco: matched.has(a.code),
+        recoveredPct: recovered != null ? Math.round(recovered * 1000) / 10 : null,
+        totalLossPct: recovered != null ? Math.round((1 - recovered) * 1000) / 10 : null,
+        ngnPerPaidKwh: recovered && tariff != null ? tariff / recovered : null,
+      };
+    });
+  return { rows, matched: rows.filter(r => r.forDisco) };
+}
+
 const AVAIL_RANK = { available: 0, earmarked: 1, committed: 2, over: 3, unknown: 4 };
 
 // Available capacity first, then cheapest delivered energy, then shortest.
@@ -185,7 +213,7 @@ export async function runSiteScan({ lat, lng, offtakers, substations, signal, on
 
 // Plain-text summary for "Copy summary" — something a C&I manager can paste
 // straight into an email or chat.
-export function scanSummaryText(scan, feeder) {
+export function scanSummaryText(scan, feeder, atccScenarios = []) {
   const lines = [];
   const where = scan.location?.place ? `${scan.location.place}${scan.location.state ? `, ${scan.location.state}` : ""}` : "Selected site";
   lines.push(`Onction site scan — ${where} (${scan.lat.toFixed(4)}°N, ${scan.lng.toFixed(4)}°E)`);
@@ -203,6 +231,16 @@ export function scanSummaryText(scan, feeder) {
     const when = `${feeder.mode === "snapshot" ? "snapshot" : "live"} ${new Date(feeder.data.capturedAt).toISOString().slice(0, 16).replace("T", " ")} UTC`;
     discoSupply(scan.supply.discoIds, feeder.data).forEach(d => lines.push(
       `${d.id} supply (${when}): ${d.online}/${d.feeders} feeders online, ~${d.availabilityPct}% availability today, ${d.shedding} shedding`));
+  }
+  const best = s?.status === "ready" ? s.top[0] : null;
+  const atcc = atccStack({ scenarios: atccScenarios, discoIds: scan.supply?.discoIds || [], gridLossPct: best?.loss_pct ?? null, tariff: best?.tariff_ngn_kwh ?? null });
+  if (atcc.rows.length) {
+    lines.push(`AT&C&C loss scenarios${best ? ` (with ${best.genco}'s ${best.loss_pct}% grid loss)` : ""}:`);
+    atcc.rows.forEach(r => lines.push(
+      `  ${r.forDisco ? "* " : ""}${r.label}: ${r.atcc_pct}% AT&C&C` +
+      (r.totalLossPct != null ? ` → ${r.totalLossPct}% total loss, ${r.recoveredPct}% of energy paid for` : "") +
+      (r.ngnPerPaidKwh != null ? `, ~₦${r.ngnPerPaidKwh.toFixed(1)}/paid kWh` : "")));
+    if (!atcc.matched.length) lines.push("  (No AT&C&C figure on record for this DisCo; scenarios shown for comparison.)");
   }
   lines.push(`Solar resource (estimate): ~${scan.solar.kwhPerKwp} kWh/kWp/yr`);
   if (scan.demand) lines.push(`Within ${scan.demand.radiusKm} km: ${scan.demand.offtakers.length} Onction offtakers (${scan.demand.offtakerMw} MW), ${scan.demand.ciCount} C&I anchor loads`);
