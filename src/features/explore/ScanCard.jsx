@@ -187,7 +187,7 @@ export default function ScanCard({ scan, feeder, atccScenarios = [], onClose, on
         </Section>
 
         <SupplyBlock supply={supply} feeder={feeder} />
-        <AtccBlock scenarios={atccScenarios} supply={supply} best={best} />
+        <AtccBlock scenarios={atccScenarios} supply={supply} best={best && { name: best.genco, loss_pct: best.loss_pct, tariff_ngn_kwh: best.tariff_ngn_kwh }} />
         <DemandBlock demand={demand} />
         <SolarBlock solar={solar} />
       </div>

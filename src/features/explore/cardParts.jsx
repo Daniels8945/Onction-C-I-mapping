@@ -213,16 +213,16 @@ export function SupplyBlock({ supply, feeder, title = "DisCo supply today", dela
 
 // AT&C&C loss for a site: each scenario on its own, and stacked on the best
 // grid source's transmission loss when there is one.
-export function AtccBlock({ scenarios, supply, best, delay = 0.1 }) {
+export function AtccBlock({ scenarios, supply, best, title = "AT&C&C loss", delay = 0.1 }) {
   const discoIds = supply?.status === "ready" ? supply.discoIds : [];
   const { rows, matched } = atccStack({ scenarios, discoIds, gridLossPct: best?.loss_pct ?? null, tariff: best?.tariff_ngn_kwh ?? null });
   return (
-    <Section icon={TrendDown} title="AT&C&C loss" source={rows.length ? "scenario" : null} delay={delay} how={{
+    <Section icon={TrendDown} title={title} source={rows.length ? "scenario" : null} delay={delay} how={{
       what: "How much of the energy reaching this site's DisCo network is lost before it's paid for — technical, commercial and collection losses together — on top of the grid loss.",
       source: "Onction's AT&C&C scenario table (Eko Power's reported figures, the IBEDC cash-waterfall assumption, and a dedicated-feeder case).",
       how: best
-        ? `Paid for = (1 − ${best.loss_pct}% grid loss) × (1 − AT&C&C). Total loss = 1 − paid for. Cost per paid kWh = ${best.genco}'s tariff ÷ paid-for share.`
-        : "Each scenario's AT&C&C percentage. Once a grid source is found, it's stacked on that route's grid loss.",
+        ? `Paid for = (1 − ${best.loss_pct}% grid loss) × (1 − AT&C&C). Total loss = 1 − paid for.${best.tariff_ngn_kwh != null ? ` Cost per paid kWh = ${best.name}'s tariff ÷ paid-for share.` : ""}`
+        : "Each scenario's AT&C&C percentage on its own. Site scan and routes stack it on the grid loss of the route the energy takes.",
       limits: "Scenarios, not this site's own loss. Only Eko and IBEDC have a figure of their own here; for other DisCos compare the range. A dedicated, directly metered feeder sits near the low end.",
       next: "Ask the DisCo for the feeder's AT&C&C (or its billing and collection efficiency) before pricing.",
     }}>
@@ -253,7 +253,7 @@ export function AtccBlock({ scenarios, supply, best, delay = 0.1 }) {
             </tbody>
           </table>
           <p className="mt-1.5 text-[9.5px] leading-snug text-muted-foreground/80">
-            {best ? <>Total = {best.genco}'s {best.loss_pct}% <Term>grid loss</Term> plus AT&amp;C&amp;C on what's delivered. </> : "Grid loss not available yet, so only the AT&C&C figures are shown. "}
+            {best ? <>Total = {best.name}'s {best.loss_pct}% <Term>grid loss</Term> plus AT&amp;C&amp;C on what's delivered. </> : "AT&C&C only; grid loss depends on which GenCo supplies the site (see its grid sources). "}
             {supply?.status === "ready" && !matched.length && `No AT&C&C figure on record for ${discoIds.join(" / ")}; the scenarios show the likely range.`}
           </p>
         </>

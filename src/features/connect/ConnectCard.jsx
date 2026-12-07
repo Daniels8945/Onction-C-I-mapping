@@ -3,7 +3,8 @@ import { motion } from "motion/react";
 import { Plug, X, MapPin, ArrowRight, Lightning, Path, Copy, Check, PushPin, WarningCircle, Info, Cube, CheckCircle, ArrowsOut, CircleNotch, HandGrabbing, Eye, EyeSlash } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
-import { Section, Skeleton, Problem } from "@/features/explore/cardParts";
+import { Section, Skeleton, Problem, AtccBlock } from "@/features/explore/cardParts";
+import { discosForState, atccSummaryLines } from "@/features/explore/siteScan";
 import { ConfidenceBadge } from "./CustomerSearch";
 import { STATUS_COLOR, LINE_STATUS_COLOR, RADIUS_OPTIONS } from "./useConnect";
 
@@ -79,7 +80,13 @@ function Stepper({ steps, current }) {
   );
 }
 
-export function connectSummaryText({ customer, label, assessment, selected, line }) {
+// The customer's DisCo(s), by state, in the shape AtccBlock expects.
+const customerSupply = (customer) => {
+  const { ids, note } = discosForState(customer?.state);
+  return ids.length ? { status: "ready", discoIds: ids, note } : { status: "empty", message: "DisCo not identified for this location" };
+};
+
+export function connectSummaryText({ customer, label, assessment, selected, line }, atccScenarios = []) {
   const a = assessment.data;
   const cand = a?.candidates.find(c => c.name === selected);
   const lines = [`Onction connection check — ${label || customer.name}`];
@@ -94,6 +101,7 @@ export function connectSummaryText({ customer, label, assessment, selected, line
     a.assessment.considerations.forEach(c => lines.push(`  • ${c}`));
     lines.push(a.assessment.disclaimer);
   }
+  lines.push(...atccSummaryLines({ scenarios: atccScenarios, discoIds: customerSupply(customer).discoIds || [] }));
   return lines.join("\n");
 }
 
@@ -118,7 +126,7 @@ function LineDetail({ l, onClose }) {
   );
 }
 
-export default function ConnectCard({ connect, onClose, onSources, onRoute, onPin }) {
+export default function ConnectCard({ connect, atccScenarios = [], onClose, onSources, onRoute, onPin }) {
   const [copied, setCopied] = useState(false);
   const { customer, label, assessment, selected, line, preferState, radiusKm, focusedLine } = connect;
   const a = assessment.data;
@@ -129,7 +137,7 @@ export default function ConnectCard({ connect, onClose, onSources, onRoute, onPi
   const nextRadius = RADIUS_OPTIONS.find(r => r > (a?.radius_km ?? radiusKm));
 
   const copy = async () => {
-    try { await navigator.clipboard.writeText(connectSummaryText(connect)); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { /* blocked */ }
+    try { await navigator.clipboard.writeText(connectSummaryText(connect, atccScenarios)); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { /* blocked */ }
   };
 
   const inScope = a?.candidates.filter(c => !a.scope_state || c.state === a.scope_state) || [];
@@ -380,6 +388,9 @@ export default function ConnectCard({ connect, onClose, onSources, onRoute, onPi
             <p className="mt-2 text-[9.5px] leading-snug text-muted-foreground/80">{a.assessment.disclaimer}</p>
           </Section>
         )}
+
+        {/* 5 · AT&C&C loss for the customer's DisCo */}
+        {a && <AtccBlock scenarios={atccScenarios} supply={customerSupply(customer)} best={null} title="5 · AT&C&C loss" delay={0.12} />}
       </div>
 
       {customer && (

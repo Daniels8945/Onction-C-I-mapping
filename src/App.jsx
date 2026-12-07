@@ -310,6 +310,7 @@ export default function App() {
             {connect.open && (
               <ConnectCard
                 connect={connect}
+                atccScenarios={gridAtccScenarios}
                 onClose={connect.close}
                 onSources={() => { const p = customerPlace(); if (p) scanPlace(p.lat, p.lng, p.name); }}
                 onRoute={() => startRoute(null, customerPlace())}
@@ -325,6 +326,7 @@ export default function App() {
             {planner.open && (
               <RouteCard
                 planner={planner} index={placeIndex} feeder={feeder} view3d={route3d}
+                atccScenarios={gridAtccScenarios}
                 onClose={planner.close}
                 onScan={(p) => scanPlace(p.lat, p.lng, p.name)}
               />

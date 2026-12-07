@@ -7,8 +7,8 @@ import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip
 import PlacePicker from "./PlacePicker";
 import { FROM_BIAS, TO_BIAS } from "./places";
 import { END_COLORS } from "./usePointRoute";
-import { availabilityOf, indicativeNgnKwh, discoSupply } from "./siteScan";
-import { Section, Skeleton, Problem, AVAIL_CLS, SupplyBlock, DemandBlock, SolarBlock, lossBreakdown, Term } from "./cardParts";
+import { availabilityOf, indicativeNgnKwh, discoSupply, atccSummaryLines } from "./siteScan";
+import { Section, Skeleton, Problem, AVAIL_CLS, SupplyBlock, AtccBlock, DemandBlock, SolarBlock, lossBreakdown, Term } from "./cardParts";
 import { MODEL_DATA_NOTE } from "@/data/provenance";
 
 const fmtKm = (km) => (km >= 100 ? Math.round(km).toLocaleString() : km.toFixed(1));
@@ -81,7 +81,7 @@ function Stat({ value, unit, label }) {
   );
 }
 
-export function routeSummaryText({ from, to, route, ends, feeder, mw }) {
+export function routeSummaryText({ from, to, route, ends, feeder, mw, atccScenarios = [] }) {
   const r = route.result;
   const lines = [`Onction route — ${from.name} → ${to.name}`];
   const path = r.hops?.length ? [r.hops[0].from_node, ...r.hops.map(h => h.to_node)] : [r.source_node];
@@ -97,8 +97,13 @@ export function routeSummaryText({ from, to, route, ends, feeder, mw }) {
     if (end?.supply?.status === "ready") discoSupply(end.supply.discoIds, feeder.data).forEach(d =>
       lines.push(`${tag} · ${d.id}: ${d.online}/${d.feeders} feeders on, ~${d.availabilityPct}% availability today`));
   }
+  lines.push(...atccSummaryLines({ scenarios: atccScenarios, discoIds: ends.to?.supply?.discoIds || [], best: routeLoss(r) }));
   return lines.join("\n");
 }
+
+// The route as the AT&C&C block's "best": its grid loss, and the GenCo
+// tariff when the energy starts at an Onction GenCo.
+const routeLoss = (r) => r && { name: r.source_kind === "genco" ? r.genco : "the route", loss_pct: r.loss_pct, tariff_ngn_kwh: r.source_kind === "genco" ? r.tariff_ngn_kwh : null };
 
 // 3D view of the route: on/off, what's drawn, and what the towers mean.
 function View3D({ v }) {
@@ -135,7 +140,7 @@ function View3D({ v }) {
   );
 }
 
-export default function RouteCard({ planner, index, feeder, onClose, onScan, view3d }) {
+export default function RouteCard({ planner, index, feeder, atccScenarios = [], onClose, onScan, view3d }) {
   const [copied, setCopied] = useState(false);
   const { from, to, mw, route, ends } = planner;
   const r = route.status === "ready" ? route.result : null;
@@ -147,7 +152,7 @@ export default function RouteCard({ planner, index, feeder, onClose, onScan, vie
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(routeSummaryText({ from, to, route, ends, feeder, mw }));
+      await navigator.clipboard.writeText(routeSummaryText({ from, to, route, ends, feeder, mw, atccScenarios }));
       setCopied(true); setTimeout(() => setCopied(false), 1600);
     } catch { /* clipboard blocked */ }
   };
@@ -325,6 +330,7 @@ export default function RouteCard({ planner, index, feeder, onClose, onScan, vie
         {ends.to && (
           <>
             <SupplyBlock supply={ends.to.supply} feeder={feeder} title="DisCo supply at B" delay={0.08} />
+            <AtccBlock scenarios={atccScenarios} supply={ends.to.supply} best={routeLoss(r)} title="AT&C&C loss at B" delay={0.09} />
             <DemandBlock demand={ends.to.demand} delay={0.1} />
             <SolarBlock solar={ends.to.solar} delay={0.12} />
           </>

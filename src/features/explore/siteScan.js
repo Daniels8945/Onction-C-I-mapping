@@ -101,6 +101,20 @@ export function atccStack({ scenarios, discoIds = [], gridLossPct = null, tariff
   return { rows, matched: rows.filter(r => r.forDisco) };
 }
 
+// AT&C&C lines for the cards' "Copy summary". best: { name, loss_pct,
+// tariff_ngn_kwh } of the route the energy takes, or null.
+export function atccSummaryLines({ scenarios, discoIds = [], best = null }) {
+  const { rows, matched } = atccStack({ scenarios, discoIds, gridLossPct: best?.loss_pct ?? null, tariff: best?.tariff_ngn_kwh ?? null });
+  if (!rows.length) return [];
+  const lines = [`AT&C&C loss scenarios${best ? ` (with ${best.name}'s ${best.loss_pct}% grid loss)` : ""}:`];
+  rows.forEach(r => lines.push(
+    `  ${r.forDisco ? "* " : ""}${r.label}: ${r.atcc_pct}% AT&C&C` +
+    (r.totalLossPct != null ? ` → ${r.totalLossPct}% total loss, ${r.recoveredPct}% of energy paid for` : "") +
+    (r.ngnPerPaidKwh != null ? `, ~₦${r.ngnPerPaidKwh.toFixed(1)}/paid kWh` : "")));
+  if (discoIds.length && !matched.length) lines.push(`  (No AT&C&C figure on record for ${discoIds.join(" / ")}; scenarios shown for comparison.)`);
+  return lines;
+}
+
 const AVAIL_RANK = { available: 0, earmarked: 1, committed: 2, over: 3, unknown: 4 };
 
 // Available capacity first, then cheapest delivered energy, then shortest.
@@ -232,16 +246,9 @@ export function scanSummaryText(scan, feeder, atccScenarios = []) {
     discoSupply(scan.supply.discoIds, feeder.data).forEach(d => lines.push(
       `${d.id} supply (${when}): ${d.online}/${d.feeders} feeders online, ~${d.availabilityPct}% availability today, ${d.shedding} shedding`));
   }
-  const best = s?.status === "ready" ? s.top[0] : null;
-  const atcc = atccStack({ scenarios: atccScenarios, discoIds: scan.supply?.discoIds || [], gridLossPct: best?.loss_pct ?? null, tariff: best?.tariff_ngn_kwh ?? null });
-  if (atcc.rows.length) {
-    lines.push(`AT&C&C loss scenarios${best ? ` (with ${best.genco}'s ${best.loss_pct}% grid loss)` : ""}:`);
-    atcc.rows.forEach(r => lines.push(
-      `  ${r.forDisco ? "* " : ""}${r.label}: ${r.atcc_pct}% AT&C&C` +
-      (r.totalLossPct != null ? ` → ${r.totalLossPct}% total loss, ${r.recoveredPct}% of energy paid for` : "") +
-      (r.ngnPerPaidKwh != null ? `, ~₦${r.ngnPerPaidKwh.toFixed(1)}/paid kWh` : "")));
-    if (!atcc.matched.length) lines.push("  (No AT&C&C figure on record for this DisCo; scenarios shown for comparison.)");
-  }
+  const top = s?.status === "ready" ? s.top[0] : null;
+  const best = top ? { name: top.genco, loss_pct: top.loss_pct, tariff_ngn_kwh: top.tariff_ngn_kwh } : null;
+  lines.push(...atccSummaryLines({ scenarios: atccScenarios, discoIds: scan.supply?.discoIds || [], best }));
   lines.push(`Solar resource (estimate): ~${scan.solar.kwhPerKwp} kWh/kWp/yr`);
   if (scan.demand) lines.push(`Within ${scan.demand.radiusKm} km: ${scan.demand.offtakers.length} Onction offtakers (${scan.demand.offtakerMw} MW), ${scan.demand.ciCount} C&I anchor loads`);
   return lines.join("\n");
