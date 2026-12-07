@@ -78,7 +78,7 @@ app.get("/api/substations", async (_req, res, next) => {
 });
 
 app.get("/api/grid-edges", async (_req, res, next) => {
-  try { res.json(await q("SELECT from_node, to_node, km::float AS km, status FROM grid_edge ORDER BY from_node")); }
+  try { res.json(await q("SELECT from_node, to_node, km::float AS km, status, geom FROM grid_edge ORDER BY from_node, status")); }
   catch (e) { next(e); }
 });
 

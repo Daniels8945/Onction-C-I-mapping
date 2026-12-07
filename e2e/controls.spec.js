@@ -199,7 +199,8 @@ test("energy flow: pause freezes it, resume continues, restart goes back to the 
 test("changing customer keeps the controls and doesn't duplicate the scene", async ({ page }) => {
   const objs = (await d3(page)).sceneObjects;
   await page.getByTestId("layer-kv330").click();
-  await page.getByTestId("candidate-visibility").nth(2).click();
+  // Any candidate that can be hidden (the one being evaluated can't be).
+  await page.locator("[data-testid=candidate-visibility]:not([disabled])").nth(1).click();
   await search(page, "Nestle Agbara");
   await choose(page, "Nestle Nigeria PLC Agbara");
   await page.waitForFunction(() => !window.__gisMap.isMoving() && window.__connect3d.debug().selected, null, { timeout: 20_000 });

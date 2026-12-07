@@ -6,7 +6,7 @@
 -- their position from here, so nothing else needs updating.
 BEGIN;
 
-UPDATE substation SET lat = 5.070228, lon = 8.339814 WHERE name = 'Adiabo Trx';
+UPDATE substation SET lat = 5.070228, lon = 8.339814 WHERE name IN ('Adiabo Trx', 'Calabar Trx');  -- renamed Calabar Trx by init/04
 UPDATE substation SET lat = 4.850026, lon = 7.254421 WHERE name = 'Afam';
 UPDATE substation SET lat = 6.494999, lon = 3.346646 WHERE name = 'Akangba';
 UPDATE substation SET lat = 7.626848, lon = 8.569685 WHERE name = 'Apir/Makurdi';

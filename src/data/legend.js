@@ -4,26 +4,29 @@
 //  status layer, the substation status rings, and the generation-station icons.
 //  Both useNigeriaMap.js (the actual map paint) and MapLegend.jsx (the visual
 //  key) import from here so the two can never drift apart. Values are sampled
-//  directly off TCN's own "Five Existing and One Ongoing Transmission Line
-//  Loops" map legend, not approximated.
+//  off TCN's own "Five Existing and One Ongoing Transmission Line Loops" map
+//  legend: lines red / black / blue; bulk S/S rings (outer/inner) red/yellow,
+//  magenta/green, cyan/green, blue/orange. Re-checked 2026-11-24 — on-going
+//  lines were grey, existing lines sky-blue, on-going rings violet and the
+//  existing ring's centre yellow; all four now match the source.
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const TX_LINE_STATUS = [
   { key: "proposed", label: "Proposed 330kV Transmission Lines", color: "#ef4444" },
-  { key: "ongoing",  label: "On-going 330kV Transmission Lines", color: "#6b7280" },
-  { key: "existing", label: "Existing 330kV Transmission Lines", color: "#0ea5e9" },
+  { key: "ongoing",  label: "On-going 330kV Transmission Lines", color: "#111827" },
+  { key: "existing", label: "Existing 330kV Transmission Lines", color: "#2563eb" },
 ];
 
 export const SUBSTATION_STATUS = [
   { key: "proposed",     label: "Proposed 330/132kV Bulk S/S",         outer: "#ef4444", inner: "#eab308" },
-  { key: "ongoing",      label: "On-going 330/132kV Bulk S/S",         outer: "#a78bfa", inner: "#22c55e" },
+  { key: "ongoing",      label: "On-going 330/132kV Bulk S/S",         outer: "#d946ef", inner: "#22c55e" },
   { key: "ongoing-nipp", label: "On-going 330/132kV Bulk S/S by NIPP", outer: "#22d3ee", inner: "#22c55e" },
-  { key: "existing",     label: "Existing 330/132kV Bulk S/S",         outer: "#1d4ed8", inner: "#eab308" },
+  { key: "existing",     label: "Existing 330/132kV Bulk S/S",         outer: "#1d4ed8", inner: "#f97316" },
 ];
 
 export const GENCO_ICONS = [
   { key: "gc-solar-proposed",   label: "Proposed 132kV Solar PV Power Station",  shape: "pentagon", color: "#facc15" },
-  { key: "gc-hydro-ongoing",    label: "On-going/Committed Hydro Power Station", shape: "triangle",  color: "#ec4899" },
+  { key: "gc-hydro-ongoing",    label: "On-going/Committed Hydro Power Station", shape: "triangle",  color: "#d946ef" },
   { key: "gc-hydro-existing",   label: "Existing Hydro Power Station",           shape: "triangle",  color: "#3b82f6" },
   { key: "gc-thermal-existing", label: "Existing Thermal Power Station",         shape: "square",    color: "#1d4ed8" },
   { key: "gc-thermal-nipp",     label: "Existing NIPP Thermal Power Station",    shape: "square",    color: "#22d3ee" },

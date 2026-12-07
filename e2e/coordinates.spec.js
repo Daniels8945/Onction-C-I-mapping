@@ -48,7 +48,12 @@ test.describe("verified substation coordinates", () => {
     // A point ~400 m from each verified substation: choosing that substation,
     // the last mile must be the straight line to the verified point.
     // Only built, grid-connected substations can be chosen as a supply point.
-    const built = new Set((await (await request.get(`${API}/api/substations`)).json()).filter(s => s.status === "existing").map(s => s.name));
+    // Only stations that are built AND on a built line: Calabar Trx is drawn
+    // existing by TCN, but its only line (from Ikom) is proposed.
+    // Likewise New Maiduguri: an existing line ends at an on-going station.
+    const builtStation = new Set((await (await request.get(`${API}/api/substations`)).json()).filter(s => s.status === "existing").map(s => s.name));
+    const built = new Set((await (await request.get(`${API}/api/grid-edges`)).json()).filter(e => e.status === "existing")
+      .flatMap(e => [e.from_node, e.to_node]).filter(n => builtStation.has(n)));
     for (const v of VERIFIED.filter(v => built.has(v.name))) {
       const p = { lat: v.lat + 0.003, lng: v.lng + 0.002 };
       const r = await (await request.get(`${API}/api/best-source?lat=${p.lat}&lng=${p.lng}&toNode=${encodeURIComponent(v.name)}`)).json();

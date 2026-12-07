@@ -1,3 +1,4 @@
+import { TCN_LOOP_GEOM } from "./tcnLoopGeom.js";
 // ─────────────────────────────────────────────────────────────────────────────
 //  Nigeria C&I GIS — Market Participants Data
 //  Sources: NERC Excel contact list (all 6 sheets) + enriched hardcoded data
@@ -182,23 +183,43 @@ export const CI_CUSTOMERS = [
 // off TCN's own loop-line legend swatches, not approximated.
 export const TCN_LOOPS = [
   { id: "loop1", name: "Onitsha–Alaoji–Ikot Ekpene–New Haven", color: "#00ff00", status: "existing",
+    followLines: true, geom: TCN_LOOP_GEOM.loop1,   // colour-traced TCN band (tcnLoopGeom.js)
     nodes: ["Onitsha", "Alaoji", "Ikot Ekpene", "Ugwuaji", "New Haven", "Onitsha"] },
   // Ikeja West–Benin in loops 2 and 5 is drawn via Omotosho: on TCN's map
   // both loops follow the coastal corridor through the Omotosho (NIPP) S/S
   // rather than cutting straight across Ogun/Ondo.
   { id: "loop2", name: "Ikeja West–Benin–Osogbo–Ayede", color: "#72001b", status: "existing",
+    followLines: true, geom: TCN_LOOP_GEOM.loop2,   // colour-traced TCN band (tcnLoopGeom.js)
     nodes: ["Ikeja West", "Omotosho", "Benin", "Osogbo", "Ayede (Ibadan)", "Ikeja West"] },
   // "Abuja" on loops 3 and 4 is Gwagwalada: on TCN's map both loops drop
   // from Shiroro straight to Gwagwalada — Katampe sits off to the east,
   // on neither loop.
   { id: "loop3", name: "Benin–Onitsha–New Haven–Makurdi–Jos–Kaduna–Shiroro–Abuja–Ajaokuta", color: "#ff00ff", status: "existing",
+    followLines: true, geom: TCN_LOOP_GEOM.loop3,   // colour-traced TCN band (tcnLoopGeom.js)
     nodes: ["Benin", "Onitsha", "New Haven", "Ugwuaji", "Apir/Makurdi", "Makeri (Jos)", "Kaduna", "Shiroro", "Gwagwalada", "Lokoja", "Ajaokuta", "Benin"] },
   { id: "loop4", name: "Benin–Osogbo–Ganmo–Jebba–Shiroro–Abuja–Ajaokuta", color: "#ffff00", status: "existing",
+    followLines: true, geom: TCN_LOOP_GEOM.loop4,   // colour-traced TCN band (tcnLoopGeom.js)
     nodes: ["Benin", "Osogbo", "Ganmo (Ilorin)", "Jebba", "Shiroro", "Gwagwalada", "Lokoja", "Ajaokuta", "Benin"] },
+  // Loop 5 runs Ikot Ekpene → Ugwuaji → Makurdi on TCN's map (the four
+  // existing circuits go straight north to Ugwuaji); routing it via New
+  // Haven first put a westward kink in the curve that isn't on the source.
   { id: "loop5", name: "Ikeja West–Benin–Onitsha–Alaoji–Ikot Ekpene–New Haven–Makurdi–Jos–Kaduna–Shiroro–Jebba–Ganmo–Osogbo (outer ring)", color: "#00ffff", status: "existing",
-    nodes: ["Ikeja West", "Omotosho", "Benin", "Onitsha", "Alaoji", "Ikot Ekpene", "New Haven", "Ugwuaji", "Apir/Makurdi", "Makeri (Jos)", "Kaduna", "Shiroro", "Jebba", "Ganmo (Ilorin)", "Osogbo", "Ayede (Ibadan)", "Ikeja West"] },
+    // Re-checked against TCN's cyan path (same stops, same order). Drawn with
+    // TCN's band, corrected like loop 6 (tcnLoopGeom.js); stats from the lines.
+    followLines: true, geom: TCN_LOOP_GEOM.loop5,
+    nodes: ["Ikeja West", "Omotosho", "Benin", "Onitsha", "Alaoji", "Ikot Ekpene", "Ugwuaji", "Apir/Makurdi", "Makeri (Jos)", "Kaduna", "Shiroro", "Jebba", "Ganmo (Ilorin)", "Osogbo", "Ayede (Ibadan)", "Ikeja West"] },
+  // Loop 6 re-checked against the purple path traced out of TCN's PDF
+  // (2026-11-24): the drawn loop visits these stops in this order, and its
+  // Kano→Katsina leg runs through New Kano TS. TCN drew the loop as a band
+  // beside its lines (offset to stay clear of loops 4/5), so it's drawn here
+  // along the actual lines between the stops instead (followLines) — it then
+  // sits exactly on the network rather than floating up to 60 km beside it.
   { id: "loop6", name: "Kainji–Jebba–Shiroro–Kaduna–Kano–Katsina–Sokoto–Birnin Kebbi", color: "#4a0094", status: "ongoing",
-    nodes: ["Kainji", "Jebba", "Shiroro", "Kaduna", "Kumbotso (Kano)", "Katsina", "Sokoto", "Birnin Kebbi", "Kainji"] },
+    // geom: TCN's own drawn band, transferred onto the real corridor (curves
+    // around Kwara/Niger, via Zaria between Kaduna and Kano). Stats still come
+    // from the real lines between the stops (followLines).
+    followLines: true, geom: TCN_LOOP_GEOM.loop6,
+    nodes: ["Kainji", "Jebba", "Shiroro", "Kaduna", "Kumbotso (Kano)", "New Kano TS", "Katsina", "Sokoto", "Birnin Kebbi", "Kainji"] },
 ];
 
 // ── Geopolitical Zones ───────────────────────────────────────────────────────
