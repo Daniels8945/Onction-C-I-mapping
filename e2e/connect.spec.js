@@ -100,6 +100,15 @@ test.describe("search", () => {
     await choose(page, "6.75000, 3.38000");
     expect(await customerCoords(page)).toEqual({ lat: 6.75, lng: 3.38 });
   });
+
+  test("coordinates in degrees/minutes/seconds (as Google Maps shows them) → same point", async ({ page }) => {
+    await openApp(page, { errors });
+    await search(page, `6°33'08.2"N 3°05'58.6"E`);
+    await choose(page, "6.55228, 3.09961");
+    const c = await customerCoords(page);
+    expect(c.lat).toBeCloseTo(6.552278, 5);
+    expect(c.lng).toBeCloseTo(3.099611, 5);
+  });
 });
 
 test.describe("infrastructure", () => {

@@ -5,6 +5,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import usePlaceSearch, { placeSubtitle } from "@/lib/usePlaceSearch";
+import { parseCoordinates, parseAngle } from "@/lib/coords";
 
 export default function LocationFinder({ onAddPin }) {
   const [tab,   setTab]   = useState("coords");
@@ -32,8 +33,10 @@ export default function LocationFinder({ onAddPin }) {
   };
 
   const submitCoords = () => {
-    const la = parseFloat(lat), ln = parseFloat(lng);
-    if (isNaN(la) || isNaN(ln)) { setCoordsStatus("Enter valid lat/lng"); return; }
+    // Decimal or DMS (6°33'08.2"N) per field, or a whole pasted pair in either field.
+    const pair = !lng.trim() ? parseCoordinates(lat) : !lat.trim() ? parseCoordinates(lng) : null;
+    const la = pair ? pair.lat : parseAngle(lat, "lat"), ln = pair ? pair.lng : parseAngle(lng, "lng");
+    if (la == null || ln == null) { setCoordsStatus("Enter valid lat/lng — e.g. 6.5525, 3.0996 or 6°33'08.2\"N 3°05'58.6\"E"); return; }
     onAddPin(ln, la, label.trim() || "Pin"); setCoordsStatus(""); setLat(""); setLng(""); setLabel("");
   };
 
@@ -50,7 +53,7 @@ export default function LocationFinder({ onAddPin }) {
       {tab === "coords" ? (
         <>
           <div className="flex gap-1.5">
-            <Input value={lat} onChange={e => setLat(e.target.value)} placeholder="Latitude" />
+            <Input value={lat} onChange={e => setLat(e.target.value)} placeholder="Latitude (or paste both)" />
             <Input value={lng} onChange={e => setLng(e.target.value)} placeholder="Longitude" />
           </div>
           <Button onClick={submitCoords} className="w-full">

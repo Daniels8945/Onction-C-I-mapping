@@ -18,6 +18,7 @@
 // policy is enforced in one place) and results are cached.
 
 import { locate, stateInText, stateBBox, STATE_NAMES } from "./admin.js";
+import { parseCoordinates } from "./coords.js";
 
 // GOOGLE_MAPS_API_KEYS (plural) is accepted too — an easy slip in .env.
 const GOOGLE_KEY = (process.env.GOOGLE_MAPS_API_KEY || process.env.GOOGLE_MAPS_API_KEYS || "").trim();
@@ -281,14 +282,6 @@ async function google(query, stateHint) {
   }));
 }
 
-// "6.4521, 3.3958" or "6.4521 3.3958" → a direct coordinate result.
-function parseCoords(q) {
-  const m = String(q).trim().match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,\s]\s*(-?\d{1,3}(?:\.\d+)?)$/);
-  if (!m) return null;
-  const lat = Number(m[1]), lng = Number(m[2]);
-  return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
-}
-
 const distM = (a, b) => {
   const dx = (a.lng - b.lng) * 111320 * Math.cos((a.lat * Math.PI) / 180), dy = (a.lat - b.lat) * 110540;
   return Math.hypot(dx, dy);
@@ -298,7 +291,7 @@ export async function searchPlaces(query, { limit = 8 } = {}) {
   const q = String(query || "").trim().slice(0, 200);
   if (q.length < 2) return { query: q, state_hint: null, results: [], sources: geocoderSources(), errors: [] };
 
-  const coords = parseCoords(q);
+  const coords = parseCoordinates(q);
   if (coords) {
     const r = withAdmin({ source: "coordinates", provider: "input", id: `pt:${coords.lat},${coords.lng}`, name: `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`,
       address: "", ...coords, category: "coordinates", precision: "site" });
